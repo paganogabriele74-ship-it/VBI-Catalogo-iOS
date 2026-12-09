@@ -11,6 +11,16 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Select Xcode with iOS 26 SDK
+        run: |
+          for app in $(find /Applications -maxdepth 1 -name 'Xcode*.app' | sort -Vr); do
+            if DEVELOPER_DIR="$app/Contents/Developer" xcrun --sdk iphoneos --show-sdk-version 2>/dev/null | grep -Eq '^(26|27|28)\.'; then
+              echo "DEVELOPER_DIR=$app/Contents/Developer" >> "$GITHUB_ENV"
+              echo "Selected $app"
+              exit 0
+            fi
+          done
+          echo "::warning::iOS 26 SDK unavailable; using compatible translucent bar"
       - name: Prepare Xcode project
         run: |
           brew install xcodegen
