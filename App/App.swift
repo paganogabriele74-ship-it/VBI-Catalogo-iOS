@@ -1,11 +1,57 @@
 import SwiftUI
 import WebKit
 import UIKit
+import LocalAuthentication
 
 @main
 struct VBICatalogoApp: App {
     var body: some Scene {
-        WindowGroup { NativeShell() }
+        WindowGroup { ProtectedCatalog() }
+    }
+}
+
+struct ProtectedCatalog: View {
+    @Environment(\.scenePhase) private var phase
+    @State private var unlocked = false
+    @State private var authenticating = false
+    @State private var error = ""
+    var body: some View {
+        ZStack {
+            if unlocked { NativeShell() }
+            else {
+                VStack(spacing: 20) {
+                    Image(systemName: "faceid").font(.system(size: 64)).foregroundStyle(.green)
+                    Text("VBI Catalogo").font(.title.bold())
+                    Text("Sblocca con Face ID").foregroundStyle(.secondary)
+                    Button("Sblocca") { authenticate() }.buttonStyle(.borderedProminent).tint(.green).disabled(authenticating)
+                    if !error.isEmpty { Text(error).font(.footnote).multilineTextAlignment(.center) }
+                }.padding()
+            }
+        }
+        .task { authenticate() }
+        .onChange(of: phase) { value in
+            if value == .background { unlocked = false }
+            if value == .active && !unlocked { authenticate() }
+        }
+    }
+    private func authenticate() {
+        guard !unlocked && !authenticating else { return }
+        let context = LAContext()
+        context.localizedFallbackTitle = ""
+        var failure: NSError?
+        guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &failure), context.biometryType == .faceID else {
+            error = "Face ID non disponibile. Controlla le impostazioni di iPhone."
+            return
+        }
+        authenticating = true
+        error = ""
+        context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: "Accedi a VBI Catalogo") { success, _ in
+            DispatchQueue.main.async {
+                authenticating = false
+                unlocked = success
+                if !success { error = "Autenticazione non riuscita. Riprova." }
+            }
+        }
     }
 }
 
@@ -55,11 +101,15 @@ struct NativeShell: View {
 }
 struct GlassBar: ViewModifier {
     @ViewBuilder func body(content: Content) -> some View {
+        #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             content.glassEffect(.regular, in: Capsule())
         } else {
             content.background(.regularMaterial, in: Capsule())
         }
+        #else
+        content.background(.regularMaterial, in: Capsule())
+        #endif
     }
 }
 
