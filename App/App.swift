@@ -115,7 +115,7 @@ struct GlassBar: ViewModifier {
 
 struct CatalogView: UIViewRepresentable {
     @ObservedObject var state: CatalogState
-    let home = URL(string: "https://vbi-smart-catalog.vercel.app")!
+    let home = URL(string: "https://vbi-smart-catalog.vercel.app/?admin=1")!
     func makeCoordinator() -> Coordinator { Coordinator(state: state) }
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
@@ -209,7 +209,7 @@ struct CatalogView: UIViewRepresentable {
         func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
             if (error as NSError).code == NSURLErrorCancelled { return }
             state.loading = false; state.nativeNav = false
-            webView.loadHTMLString("<html><meta name='viewport' content='width=device-width, initial-scale=1'><body style='font:18px -apple-system;text-align:center;padding:40px'><h2>VBI Catalogo</h2><p>Connessione non disponibile.</p><a href='https://vbi-smart-catalog.vercel.app'>Riprova</a></body></html>", baseURL: nil)
+            webView.loadHTMLString("<html><meta name='viewport' content='width=device-width, initial-scale=1'><body style='font:18px -apple-system;text-align:center;padding:40px'><h2>VBI Catalogo</h2><p>Connessione non disponibile.</p><a href='https://vbi-smart-catalog.vercel.app/?admin=1'>Riprova</a></body></html>", baseURL: nil)
         }
     }
 }
